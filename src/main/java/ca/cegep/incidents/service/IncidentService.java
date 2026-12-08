@@ -95,6 +95,10 @@ public class IncidentService {
     public Incident assignerTechnicien(Long id, String technicien) {
         Incident incident = trouver(id);
 
+        if (incident.getStatut().equals("RESOLU") || incident.getStatut().equals("FERME")) {
+            throw new IllegalStateException("Impossible d'assigner un technicien à un incident résolu ou fermé");
+        }
+
         if (technicien == null || technicien.isBlank()) {
             throw new IllegalArgumentException("Le nom du technicien est obligatoire");
         }
@@ -118,8 +122,6 @@ public class IncidentService {
             incident.setStatut("ASSIGNE");
         } else if (incident.getStatut().equals("EN_COURS")) {
             incident.setStatut("EN_COURS");
-        } else {
-            incident.setStatut("ASSIGNE");
         }
 
         System.out.println("Technicien " + incident.getTechnicienAssigne()
