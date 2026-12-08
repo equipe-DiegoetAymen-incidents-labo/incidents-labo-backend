@@ -2,6 +2,7 @@ package ca.cegep.incidents.service;
 
 import ca.cegep.incidents.exception.RessourceIntrouvableException;
 import ca.cegep.incidents.model.Incident;
+import ca.cegep.incidents.model.Poste;
 import ca.cegep.incidents.repository.IncidentRepository;
 import ca.cegep.incidents.repository.PosteRepository;
 import org.junit.jupiter.api.Disabled;
@@ -65,7 +66,9 @@ class IncidentServiceTest {
 
     @Test
     void creer_incidentValide_estSauvegardeParLeRepository() {
-        // Arrange : le mock retourne l'incident reçu
+        // Arrange : le poste 1 existe, et le mock retourne l'incident reçu
+        when(posteRepository.findById(1L))
+            .thenReturn(Optional.of(new Poste(1L, "Poste 1", "FONCTIONNEL", 1L)));  
         when(repository.save(any(Incident.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         // Act
