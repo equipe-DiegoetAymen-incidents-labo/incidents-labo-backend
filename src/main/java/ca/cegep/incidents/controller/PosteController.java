@@ -37,6 +37,11 @@ public class PosteController {
     public Poste creer(@RequestBody Map<String, Object> corps) {
         String numero = (String) corps.get("numero");
         String etat = (String) corps.getOrDefault("etat", "FONCTIONNEL");
+
+        if (corps.get("localId") == null) {
+            throw new IllegalArgumentException("Le champ localId est obligatoire");
+        }
+
         Long localId = Long.valueOf(corps.get("localId").toString());
         return service.creer(numero, etat, localId);
     }

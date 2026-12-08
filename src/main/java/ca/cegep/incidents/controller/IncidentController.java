@@ -34,6 +34,11 @@ public class IncidentController {
     public Incident creer(@RequestBody Map<String, Object> corps) {
         String description = (String) corps.get("description");
         String priorite = (String) corps.get("priorite");
+
+        if (corps.get("posteId") == null) {
+            throw new IllegalArgumentException("Le champ posteId est obligatoire");
+        }
+
         Long posteId = Long.valueOf(corps.get("posteId").toString());
         String technicienAssigne = (String) corps.get("technicienAssigne");
         return service.creer(description, priorite, posteId, technicienAssigne);
@@ -43,6 +48,11 @@ public class IncidentController {
     public Incident modifier(@PathVariable Long id, @RequestBody Map<String, Object> corps) {
         String description = (String) corps.get("description");
         String priorite = (String) corps.get("priorite");
+
+        if (corps.get("posteId") == null) {
+            throw new IllegalArgumentException("Le champ posteId est obligatoire");
+        }
+
         Long posteId = Long.valueOf(corps.get("posteId").toString());
         String technicienAssigne = (String) corps.get("technicienAssigne");
         return service.modifier(id, description, priorite, posteId, technicienAssigne);
