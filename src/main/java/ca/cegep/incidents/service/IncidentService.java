@@ -3,6 +3,7 @@ package ca.cegep.incidents.service;
 import ca.cegep.incidents.exception.RessourceIntrouvableException;
 import ca.cegep.incidents.model.Incident;
 import ca.cegep.incidents.repository.IncidentRepository;
+import ca.cegep.incidents.repository.PosteRepository;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -19,9 +20,11 @@ public class IncidentService {
     private static final int PLAFOND_BASSE = 72;
 
     private final IncidentRepository repository;
+    private final PosteRepository posteRepository;
 
-    public IncidentService(IncidentRepository repository) {
+    public IncidentService(IncidentRepository repository, PosteRepository posteRepository) {
         this.repository = repository;
+        this.posteRepository = posteRepository;
     }
 
     public List<Incident> lister() {
@@ -32,8 +35,6 @@ public class IncidentService {
         return repository.findById(id).orElseThrow(() -> new RessourceIntrouvableException("Incident", id));
     }
 
-    // NOTE (bogue connu, à corriger) : posteId n'est jamais validé ici contre PosteRepository.
-    // Un incident peut donc être créé avec un posteId qui ne correspond à aucun poste existant.
     public Incident creer(String description, String priorite, Long posteId, String technicienAssigne) {
         if (description == null || description.isBlank()) {
             throw new IllegalArgumentException("La description est obligatoire");
@@ -44,6 +45,7 @@ public class IncidentService {
         if (posteId == null) {
             throw new IllegalArgumentException("Le posteId est obligatoire");
         }
+        verifierPosteExiste(posteId);
         Incident incident = new Incident(null, description, priorite, "OUVERT", posteId,
                 LocalDateTime.now(), technicienAssigne);
         return repository.save(incident);
@@ -60,11 +62,17 @@ public class IncidentService {
         if (posteId == null) {
             throw new IllegalArgumentException("Le posteId est obligatoire");
         }
+        verifierPosteExiste(posteId);
         incident.setDescription(description);
         incident.setPriorite(priorite);
         incident.setPosteId(posteId);
         incident.setTechnicienAssigne(technicienAssigne);
         return repository.save(incident);
+    }
+
+    private void verifierPosteExiste(Long posteId) {
+        posteRepository.findById(posteId)
+                .orElseThrow(() -> new RessourceIntrouvableException("Poste", posteId));
     }
 
     public void supprimer(Long id) {

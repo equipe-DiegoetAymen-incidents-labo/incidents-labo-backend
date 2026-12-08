@@ -2,7 +2,9 @@ package ca.cegep.incidents.service;
 
 import ca.cegep.incidents.exception.RessourceIntrouvableException;
 import ca.cegep.incidents.model.Incident;
+import ca.cegep.incidents.model.Poste;
 import ca.cegep.incidents.repository.IncidentRepository;
+import ca.cegep.incidents.repository.PosteRepository;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -29,6 +31,9 @@ class IncidentServiceTest {
 
     @Mock
     private IncidentRepository repository;
+
+    @Mock
+    private PosteRepository posteRepository;
 
     // Mockito crée le service et lui injecte les mocks déclarés ci-dessus.
     @InjectMocks
@@ -61,7 +66,9 @@ class IncidentServiceTest {
 
     @Test
     void creer_incidentValide_estSauvegardeParLeRepository() {
-        // Arrange : le mock retourne l'incident reçu
+        // Arrange : le poste 1 existe, et le mock retourne l'incident reçu
+        when(posteRepository.findById(1L))
+            .thenReturn(Optional.of(new Poste(1L, "Poste 1", "FONCTIONNEL", 1L)));  
         when(repository.save(any(Incident.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         // Act
@@ -70,6 +77,29 @@ class IncidentServiceTest {
         // Assert
         assertEquals("OUVERT", resultat.getStatut());
         verify(repository).save(any(Incident.class));
+    }
+
+    @Test
+    void shouldLancerRessourceIntrouvableWhenPosteInexistantALaCreation() {
+        // Arrange
+        when(posteRepository.findById(999L)).thenReturn(Optional.empty());
+
+        // Act + Assert
+        assertThrows(RessourceIntrouvableException.class,
+                () -> service.creer("Ecran noir", "HAUTE", 999L, null));
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void shouldLancerRessourceIntrouvableWhenPosteInexistantALaModification() {
+        // Arrange
+        when(repository.findById(1L)).thenReturn(Optional.of(incidentAvecStatut("OUVERT")));
+        when(posteRepository.findById(999L)).thenReturn(Optional.empty());
+
+        // Act + Assert
+        assertThrows(RessourceIntrouvableException.class,
+                () -> service.modifier(1L, "Ecran noir", "HAUTE", 999L, null));
+        verify(repository, never()).save(any());
     }
 
     // ---------- Tests de caractérisation : calculerDelaiCibleHeures ----------
