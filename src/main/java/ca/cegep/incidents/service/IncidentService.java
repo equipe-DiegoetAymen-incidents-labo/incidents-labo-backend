@@ -105,13 +105,7 @@ public class IncidentService {
 
         incident.setTechnicienAssigne(formaterNom(technicien));
 
-        if (incident.getStatut().equals("OUVERT")) {
-            incident.setStatut("ASSIGNE");
-        } else if (incident.getStatut().equals("ASSIGNE")) {
-            incident.setStatut("ASSIGNE");
-        } else if (incident.getStatut().equals("EN_COURS")) {
-            incident.setStatut("EN_COURS");
-        }
+        incident.setStatut(determinerStatutApresAssignation(incident.getStatut()));
 
         System.out.println("Technicien " + incident.getTechnicienAssigne()
                 + " assigné à l'incident #" + incident.getId());
@@ -133,6 +127,14 @@ public class IncidentService {
         }
 
         return nomMisEnForme.toString();
+    }
+
+
+    private String determinerStatutApresAssignation(String statut) {
+        if (statut.equals("OUVERT")) {
+            return "ASSIGNE";
+        }
+        return statut;
     }
 
     /**
