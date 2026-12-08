@@ -5,6 +5,8 @@ import ca.cegep.incidents.model.Incident;
 import ca.cegep.incidents.repository.IncidentRepository;
 import ca.cegep.incidents.repository.PosteRepository;
 import org.springframework.stereotype.Service;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -13,6 +15,8 @@ import java.util.List;
 @Service
 public class IncidentService {
 
+    private static final Logger logger = LoggerFactory.getLogger(IncidentService.class);
+    
     private static final int FACTEUR_HAUTE = 2;
     private static final int DIVISEUR_BASSE = 2;
     private static final int PLAFOND_HAUTE = 4;
@@ -77,7 +81,7 @@ public class IncidentService {
         repository.deleteById(id);
     }
 
-        public Incident changerStatut(Long id, String nouveauStatut) {
+    public Incident changerStatut(Long id, String nouveauStatut) {
         Incident incident = trouver(id);
         if ("FERME".equals(incident.getStatut())) {
             throw new IllegalStateException("Un incident fermé ne peut plus changer de statut");
@@ -88,9 +92,6 @@ public class IncidentService {
 
     /**
      * Assigne un technicien à un incident et met à jour son statut.
-     * Code smell volontaire (semaine 6) : Long Method — cette méthode mélange validation,
-     * mise en forme du nom, journalisation et transition de statut, au lieu de déléguer
-     * chacune de ces responsabilités à une méthode dédiée.
      */
     public Incident assignerTechnicien(Long id, String technicien) {
         Incident incident = trouver(id);
@@ -103,8 +104,20 @@ public class IncidentService {
             throw new IllegalArgumentException("Le nom du technicien est obligatoire");
         }
 
+        incident.setTechnicienAssigne(formaterNom(technicien));
+
+        incident.setStatut(determinerStatutApresAssignation(incident.getStatut()));
+
+        logger.info("Technicien {} assigné à l'incident #{}",
+                incident.getTechnicienAssigne(), incident.getId());
+
+        return repository.save(incident);
+    }
+
+    private String formaterNom(String technicien) {
         String nomNettoye = technicien.trim();
         StringBuilder nomMisEnForme = new StringBuilder();
+
         for (int i = 0; i < nomNettoye.length(); i++) {
             char caractere = nomNettoye.charAt(i);
             if (i == 0) {
@@ -114,20 +127,15 @@ public class IncidentService {
             }
         }
 
-        incident.setTechnicienAssigne(nomMisEnForme.toString());
+        return nomMisEnForme.toString();
+    }
 
-        if (incident.getStatut().equals("OUVERT")) {
-            incident.setStatut("ASSIGNE");
-        } else if (incident.getStatut().equals("ASSIGNE")) {
-            incident.setStatut("ASSIGNE");
-        } else if (incident.getStatut().equals("EN_COURS")) {
-            incident.setStatut("EN_COURS");
+
+    private String determinerStatutApresAssignation(String statut) {
+        if (statut.equals("OUVERT")) {
+            return "ASSIGNE";
         }
-
-        System.out.println("Technicien " + incident.getTechnicienAssigne()
-                + " assigné à l'incident #" + incident.getId());
-
-        return repository.save(incident);
+        return statut;
     }
 
     /**
