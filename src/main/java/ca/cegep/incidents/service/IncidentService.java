@@ -26,7 +26,6 @@ public class IncidentService {
         this.repository = repository;
         this.posteRepository = posteRepository;
     }
-
     public List<Incident> lister() {
         return repository.findAll();
     }
@@ -36,16 +35,8 @@ public class IncidentService {
     }
 
     public Incident creer(String description, String priorite, Long posteId, String technicienAssigne) {
-        if (description == null || description.isBlank()) {
-            throw new IllegalArgumentException("La description est obligatoire");
-        }
-        if (priorite == null || priorite.isBlank()) {
-            throw new IllegalArgumentException("La priorité est obligatoire");
-        }
-        if (posteId == null) {
-            throw new IllegalArgumentException("Le posteId est obligatoire");
-        }
-        verifierPosteExiste(posteId);
+        validerChamps(description, priorite, posteId);
+
         Incident incident = new Incident(null, description, priorite, "OUVERT", posteId,
                 LocalDateTime.now(), technicienAssigne);
         return repository.save(incident);
@@ -53,6 +44,17 @@ public class IncidentService {
 
     public Incident modifier(Long id, String description, String priorite, Long posteId, String technicienAssigne) {
         Incident incident = trouver(id);
+
+        validerChamps(description, priorite, posteId);
+
+        incident.setDescription(description);
+        incident.setPriorite(priorite);
+        incident.setPosteId(posteId);
+        incident.setTechnicienAssigne(technicienAssigne);
+        return repository.save(incident);
+    }
+
+    private void validerChamps(String description, String priorite, Long posteId) {
         if (description == null || description.isBlank()) {
             throw new IllegalArgumentException("La description est obligatoire");
         }
@@ -63,11 +65,6 @@ public class IncidentService {
             throw new IllegalArgumentException("Le posteId est obligatoire");
         }
         verifierPosteExiste(posteId);
-        incident.setDescription(description);
-        incident.setPriorite(priorite);
-        incident.setPosteId(posteId);
-        incident.setTechnicienAssigne(technicienAssigne);
-        return repository.save(incident);
     }
 
     private void verifierPosteExiste(Long posteId) {
