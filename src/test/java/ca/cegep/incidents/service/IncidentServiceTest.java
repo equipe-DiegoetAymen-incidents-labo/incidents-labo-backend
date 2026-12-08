@@ -5,7 +5,6 @@ import ca.cegep.incidents.model.Incident;
 import ca.cegep.incidents.model.Poste;
 import ca.cegep.incidents.repository.IncidentRepository;
 import ca.cegep.incidents.repository.PosteRepository;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -53,7 +52,6 @@ class IncidentServiceTest {
     }
 
     @Test
-    @Disabled("Activé dans l'issue #4 (bogue B2) : changerStatut doit refuser un incident FERME")
     void changerStatut_incidentDejaFerme_lanceIllegalStateException() {
         // Arrange
         Incident incident = incidentAvecStatut("FERME");
