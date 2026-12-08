@@ -5,6 +5,8 @@ import ca.cegep.incidents.model.Incident;
 import ca.cegep.incidents.repository.IncidentRepository;
 import ca.cegep.incidents.repository.PosteRepository;
 import org.springframework.stereotype.Service;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -13,6 +15,8 @@ import java.util.List;
 @Service
 public class IncidentService {
 
+    private static final Logger logger = LoggerFactory.getLogger(IncidentService.class);
+    
     private static final int FACTEUR_HAUTE = 2;
     private static final int DIVISEUR_BASSE = 2;
     private static final int PLAFOND_HAUTE = 4;
@@ -77,7 +81,7 @@ public class IncidentService {
         repository.deleteById(id);
     }
 
-        public Incident changerStatut(Long id, String nouveauStatut) {
+    public Incident changerStatut(Long id, String nouveauStatut) {
         Incident incident = trouver(id);
         if ("FERME".equals(incident.getStatut())) {
             throw new IllegalStateException("Un incident fermé ne peut plus changer de statut");
@@ -88,9 +92,6 @@ public class IncidentService {
 
     /**
      * Assigne un technicien à un incident et met à jour son statut.
-     * Code smell volontaire (semaine 6) : Long Method — cette méthode mélange validation,
-     * mise en forme du nom, journalisation et transition de statut, au lieu de déléguer
-     * chacune de ces responsabilités à une méthode dédiée.
      */
     public Incident assignerTechnicien(Long id, String technicien) {
         Incident incident = trouver(id);
@@ -107,8 +108,8 @@ public class IncidentService {
 
         incident.setStatut(determinerStatutApresAssignation(incident.getStatut()));
 
-        System.out.println("Technicien " + incident.getTechnicienAssigne()
-                + " assigné à l'incident #" + incident.getId());
+        logger.info("Technicien {} assigné à l'incident #{}",
+                incident.getTechnicienAssigne(), incident.getId());
 
         return repository.save(incident);
     }
