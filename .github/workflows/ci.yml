@@ -22,7 +22,14 @@ jobs:
           cache: maven
 
       - name: Compiler et lancer les tests
-        run: ./mvnw -B clean verify
+        run: ./mvnw -B clean verify      
+        
+      - name: Publier le rapport de couverture JaCoCo
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rapport-jacoco
+          path: target/site/jacoco
 
   trivy-scan:
     runs-on: ubuntu-latest
