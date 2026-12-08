@@ -103,18 +103,7 @@ public class IncidentService {
             throw new IllegalArgumentException("Le nom du technicien est obligatoire");
         }
 
-        String nomNettoye = technicien.trim();
-        StringBuilder nomMisEnForme = new StringBuilder();
-        for (int i = 0; i < nomNettoye.length(); i++) {
-            char caractere = nomNettoye.charAt(i);
-            if (i == 0) {
-                nomMisEnForme.append(Character.toUpperCase(caractere));
-            } else {
-                nomMisEnForme.append(Character.toLowerCase(caractere));
-            }
-        }
-
-        incident.setTechnicienAssigne(nomMisEnForme.toString());
+        incident.setTechnicienAssigne(formaterNom(technicien));
 
         if (incident.getStatut().equals("OUVERT")) {
             incident.setStatut("ASSIGNE");
@@ -128,6 +117,22 @@ public class IncidentService {
                 + " assigné à l'incident #" + incident.getId());
 
         return repository.save(incident);
+    }
+
+    private String formaterNom(String technicien) {
+        String nomNettoye = technicien.trim();
+        StringBuilder nomMisEnForme = new StringBuilder();
+
+        for (int i = 0; i < nomNettoye.length(); i++) {
+            char caractere = nomNettoye.charAt(i);
+            if (i == 0) {
+                nomMisEnForme.append(Character.toUpperCase(caractere));
+            } else {
+                nomMisEnForme.append(Character.toLowerCase(caractere));
+            }
+        }
+
+        return nomMisEnForme.toString();
     }
 
     /**
