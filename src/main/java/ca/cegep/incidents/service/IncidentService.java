@@ -12,6 +12,12 @@ import java.util.List;
 @Service
 public class IncidentService {
 
+    private static final int FACTEUR_HAUTE = 2;
+    private static final int DIVISEUR_BASSE = 2;
+    private static final int PLAFOND_HAUTE = 4;
+    private static final int PLAFOND_MOYENNE = 24;
+    private static final int PLAFOND_BASSE = 72;
+
     private final IncidentRepository repository;
 
     public IncidentService(IncidentRepository repository) {
@@ -118,31 +124,27 @@ public class IncidentService {
 
     /**
      * Calcule le délai cible de résolution (en heures) selon la priorité, plafonné.
-     * Deux smells volontaires (semaine 6) : nombres magiques (plafonds/facteurs codés en dur)
-     * et chaîne de conditions répétée sur une String (la même structure « facteur × heures,
-     * plafonné » est répétée 3 fois). À réusiner avec des constantes nommées et un enum Priorite
-     * (voir aussi le smell Primitive Obsession documenté sur {@link ca.cegep.incidents.model.Incident}).
      */
     public int calculerDelaiCibleHeures(String priorite, int heuresEcoulees) {
         int delai = 0;
+
         if (heuresEcoulees > 0) {
             if (priorite.equals("HAUTE")) {
-                delai = heuresEcoulees * 2;
-                if (delai > 4) {
-                    delai = 4;
-                }
+                delai = plafonner(heuresEcoulees * FACTEUR_HAUTE, PLAFOND_HAUTE);
             } else if (priorite.equals("MOYENNE")) {
-                delai = heuresEcoulees * 1;
-                if (delai > 24) {
-                    delai = 24;
-                }
+                delai = plafonner(heuresEcoulees, PLAFOND_MOYENNE);
             } else {
-                delai = heuresEcoulees / 2;
-                if (delai > 72) {
-                    delai = 72;
-                }
+                delai = plafonner(heuresEcoulees / DIVISEUR_BASSE, PLAFOND_BASSE);
             }
         }
+
         return delai;
+    }
+
+    private int plafonner(int valeur, int plafond) {
+        if (valeur > plafond) {
+            return plafond;
+        }
+        return valeur;
     }
 }
