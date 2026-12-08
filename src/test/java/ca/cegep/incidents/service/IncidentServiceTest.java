@@ -186,7 +186,30 @@ class IncidentServiceTest {
 
         // Assert
         assertEquals("EN_COURS", resultat.getStatut());
+    }    
+    
+    @Test
+    void shouldLancerIllegalStateExceptionWhenAssignationSurIncidentResolu() {
+        // Arrange
+        Incident incident = incidentAvecStatut("RESOLU");
+        when(repository.findById(1L)).thenReturn(Optional.of(incident));
+
+        // Act + Assert
+        assertThrows(IllegalStateException.class, () -> service.assignerTechnicien(1L, "marie"));
+        verify(repository, never()).save(any());
     }
+
+    @Test
+    void shouldLancerIllegalStateExceptionWhenAssignationSurIncidentFerme() {
+        // Arrange
+        Incident incident = incidentAvecStatut("FERME");
+        when(repository.findById(1L)).thenReturn(Optional.of(incident));
+
+        // Act + Assert
+        assertThrows(IllegalStateException.class, () -> service.assignerTechnicien(1L, "marie"));
+        verify(repository, never()).save(any());
+    }
+
 
     @Test
     void shouldMettreLeNomEnFormeWhenTechnicienAssigne() {
