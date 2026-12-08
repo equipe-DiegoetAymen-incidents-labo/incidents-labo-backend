@@ -1,16 +1,28 @@
 package ca.cegep.incidents.service;
 
+import ca.cegep.incidents.exception.RessourceIntrouvableException;
+import ca.cegep.incidents.model.Incident;
 import ca.cegep.incidents.repository.IncidentRepository;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.LocalDateTime;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
 /**
- * Squelettes de tests à compléter (voir ENONCE_PROJET.md).
- * Implémentez les 3 tests ci-dessous : 1 simple (sans mock), 1 sur une exception
- * (assertThrows), 1 avec mock (Mockito, vérifiez les interactions avec verify(...)).
+ * Tests de IncidentService.
+ * Nommage : should<Résultat>When<Scénario>, structure Arrange / Act / Assert.
  */
 @ExtendWith(MockitoExtension.class)
 class IncidentServiceTest {
@@ -18,27 +30,171 @@ class IncidentServiceTest {
     @Mock
     private IncidentRepository repository;
 
+    // Mockito crée le service et lui injecte les mocks déclarés ci-dessus.
+    @InjectMocks
+    private IncidentService service;
+
+    // ---------- Les 3 squelettes de l'énoncé ----------
+
     @Test
-    @Disabled("À implémenter : calculerDelaiCibleHeures HAUTE avec plafond (4h)")
     void calculerDelaiCibleHeures_prioriteHaute_estPlafonneA4Heures() {
-        // Arrange : service sans dépendance à mocker pour ce test
-        // Act : appeler calculerDelaiCibleHeures("HAUTE", ...) avec une valeur qui dépasse le plafond
-        // Assert : le résultat ne doit jamais dépasser 4
+        // Arrange : 10 h écoulées x 2 = 20 h, au-dessus du plafond de 4 h
+
+        // Act
+        int delai = service.calculerDelaiCibleHeures("HAUTE", 10);
+
+        // Assert
+        assertEquals(4, delai);
     }
 
     @Test
-    @Disabled("À implémenter : changerStatut sur un incident déjà FERME doit lever une exception (bogue à corriger avant ce test)")
+    @Disabled("Activé dans l'issue #4 (bogue B2) : changerStatut doit refuser un incident FERME")
     void changerStatut_incidentDejaFerme_lanceIllegalStateException() {
-        // Arrange : mock repository.findById(...) retournant un incident avec statut FERME
-        // Act + Assert : assertThrows(IllegalStateException.class, () -> ...)
-        // Vérifiez aussi que repository.save(...) n'est jamais appelé (verify(repository, never())...)
+        // Arrange
+        Incident incident = incidentAvecStatut("FERME");
+        when(repository.findById(1L)).thenReturn(Optional.of(incident));
+
+        // Act + Assert
+        assertThrows(IllegalStateException.class, () -> service.changerStatut(1L, "EN_COURS"));
+        verify(repository, never()).save(any());
     }
 
     @Test
-    @Disabled("À implémenter : creer() doit enregistrer l'incident via le repository (mock)")
     void creer_incidentValide_estSauvegardeParLeRepository() {
-        // Arrange : when(repository.save(any())).thenAnswer(...) pour retourner l'argument
-        // Act : service.creer(...)
-        // Assert : verify(repository).save(any())
+        // Arrange : le mock retourne l'incident reçu
+        when(repository.save(any(Incident.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        // Act
+        Incident resultat = service.creer("Ecran noir", "HAUTE", 1L, null);
+
+        // Assert
+        assertEquals("OUVERT", resultat.getStatut());
+        verify(repository).save(any(Incident.class));
+    }
+
+    // ---------- Tests de caractérisation : calculerDelaiCibleHeures ----------
+
+    @Test
+    void shouldRetourner2WhenPrioriteHauteEtUneHeureEcoulee() {
+        // Act
+        int delai = service.calculerDelaiCibleHeures("HAUTE", 1);
+
+        // Assert
+        assertEquals(2, delai);
+    }
+
+    @Test
+    void shouldRetourner10WhenPrioriteMoyenneEtDixHeuresEcoulees() {
+        // Act
+        int delai = service.calculerDelaiCibleHeures("MOYENNE", 10);
+
+        // Assert
+        assertEquals(10, delai);
+    }
+
+    @Test
+    void shouldRetourner24WhenPrioriteMoyenneDepasseLePlafond() {
+        // Act
+        int delai = service.calculerDelaiCibleHeures("MOYENNE", 30);
+
+        // Assert
+        assertEquals(24, delai);
+    }
+
+    @Test
+    void shouldRetourner5WhenPrioriteBasseEtDixHeuresEcoulees() {
+        // Act
+        int delai = service.calculerDelaiCibleHeures("BASSE", 10);
+
+        // Assert
+        assertEquals(5, delai);
+    }
+
+    @Test
+    void shouldRetourner72WhenPrioriteBasseDepasseLePlafond() {
+        // Act
+        int delai = service.calculerDelaiCibleHeures("BASSE", 200);
+
+        // Assert
+        assertEquals(72, delai);
+    }
+
+    @Test
+    void shouldRetourner0WhenAucuneHeureEcoulee() {
+        // Act
+        int delai = service.calculerDelaiCibleHeures("HAUTE", 0);
+
+        // Assert
+        assertEquals(0, delai);
+    }
+
+    // ---------- Tests de caractérisation : assignerTechnicien et trouver ----------
+
+    @Test
+    void shouldPasserAAssigneWhenIncidentOuvert() {
+        // Arrange
+        Incident incident = incidentAvecStatut("OUVERT");
+        when(repository.findById(1L)).thenReturn(Optional.of(incident));
+        when(repository.save(any(Incident.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        // Act
+        Incident resultat = service.assignerTechnicien(1L, "marie");
+
+        // Assert
+        assertEquals("ASSIGNE", resultat.getStatut());
+    }
+
+    @Test
+    void shouldGarderEnCoursWhenIncidentDejaEnCours() {
+        // Arrange
+        Incident incident = incidentAvecStatut("EN_COURS");
+        when(repository.findById(1L)).thenReturn(Optional.of(incident));
+        when(repository.save(any(Incident.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        // Act
+        Incident resultat = service.assignerTechnicien(1L, "marie");
+
+        // Assert
+        assertEquals("EN_COURS", resultat.getStatut());
+    }
+
+    @Test
+    void shouldMettreLeNomEnFormeWhenTechnicienAssigne() {
+        // Arrange : espaces autour et casse mélangée
+        Incident incident = incidentAvecStatut("OUVERT");
+        when(repository.findById(1L)).thenReturn(Optional.of(incident));
+        when(repository.save(any(Incident.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        // Act
+        Incident resultat = service.assignerTechnicien(1L, "  jOHN  ");
+
+        // Assert
+        assertEquals("John", resultat.getTechnicienAssigne());
+    }
+
+    @Test
+    void shouldLancerIllegalArgumentExceptionWhenNomTechnicienVide() {
+        // Arrange
+        Incident incident = incidentAvecStatut("OUVERT");
+        when(repository.findById(1L)).thenReturn(Optional.of(incident));
+
+        // Act + Assert
+        assertThrows(IllegalArgumentException.class, () -> service.assignerTechnicien(1L, "   "));
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void shouldLancerRessourceIntrouvableWhenIncidentInexistant() {
+        // Arrange
+        when(repository.findById(99L)).thenReturn(Optional.empty());
+
+        // Act + Assert
+        assertThrows(RessourceIntrouvableException.class, () -> service.trouver(99L));
+    }
+
+    // ---------- Outil de test ----------
+
+    private Incident incidentAvecStatut(String statut) {
+        return new Incident(1L, "Panne", "MOYENNE", statut, 1L, LocalDateTime.now(), null);
     }
 }
