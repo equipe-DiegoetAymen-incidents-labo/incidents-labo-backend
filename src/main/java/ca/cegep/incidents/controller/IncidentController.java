@@ -8,6 +8,7 @@ import ca.cegep.incidents.model.Priorite;
 import ca.cegep.incidents.model.Statut;
 import java.util.List;
 import java.util.Map;
+import ca.cegep.incidents.model.Commentaire;
 import java.time.LocalDate;
 import org.springframework.format.annotation.DateTimeFormat;
 
@@ -36,6 +37,17 @@ public class IncidentController {
     @GetMapping("/{id}")
     public Incident trouver(@PathVariable Long id) {
         return service.trouver(id);
+    }
+
+    @PostMapping("/{id}/commentaires")
+    @ResponseStatus(HttpStatus.CREATED)
+    public Commentaire ajouterCommentaire(@PathVariable Long id, @RequestBody Map<String, String> corps) {
+        return service.ajouterCommentaire(id, corps.get("auteur"), corps.get("texte"));
+    }
+
+    @GetMapping("/{id}/commentaires")
+    public List<Commentaire> listerCommentaires(@PathVariable Long id) {
+        return service.listerCommentaires(id);
     }
 
     @PostMapping
