@@ -7,6 +7,8 @@ import ca.cegep.incidents.repository.PosteRepository;
 import org.springframework.stereotype.Service;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import ca.cegep.incidents.model.Priorite;
+import ca.cegep.incidents.model.Statut;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -17,12 +19,6 @@ public class IncidentService {
 
     private static final Logger logger = LoggerFactory.getLogger(IncidentService.class);
     
-    private static final int FACTEUR_HAUTE = 2;
-    private static final int DIVISEUR_BASSE = 2;
-    private static final int PLAFOND_HAUTE = 4;
-    private static final int PLAFOND_MOYENNE = 24;
-    private static final int PLAFOND_BASSE = 72;
-
     private final IncidentRepository repository;
     private final PosteRepository posteRepository;
 
@@ -38,15 +34,15 @@ public class IncidentService {
         return repository.findById(id).orElseThrow(() -> new RessourceIntrouvableException("Incident", id));
     }
 
-    public Incident creer(String description, String priorite, Long posteId, String technicienAssigne) {
+    public Incident creer(String description, Priorite priorite, Long posteId, String technicienAssigne) {
         validerChamps(description, priorite, posteId);
 
-        Incident incident = new Incident(null, description, priorite, "OUVERT", posteId,
+        Incident incident = new Incident(null, description, priorite, Statut.OUVERT, posteId,
                 LocalDateTime.now(), technicienAssigne);
         return repository.save(incident);
     }
 
-    public Incident modifier(Long id, String description, String priorite, Long posteId, String technicienAssigne) {
+    public Incident modifier(Long id, String description, Priorite priorite, Long posteId, String technicienAssigne) {
         Incident incident = trouver(id);
 
         validerChamps(description, priorite, posteId);
@@ -58,11 +54,11 @@ public class IncidentService {
         return repository.save(incident);
     }
 
-    private void validerChamps(String description, String priorite, Long posteId) {
+    private void validerChamps(String description, Priorite priorite, Long posteId) {
         if (description == null || description.isBlank()) {
             throw new IllegalArgumentException("La description est obligatoire");
         }
-        if (priorite == null || priorite.isBlank()) {
+        if (priorite == null) {
             throw new IllegalArgumentException("La priorité est obligatoire");
         }
         if (posteId == null) {
@@ -81,11 +77,13 @@ public class IncidentService {
         repository.deleteById(id);
     }
 
-    public Incident changerStatut(Long id, String nouveauStatut) {
+    public Incident changerStatut(Long id, Statut nouveauStatut) {
         Incident incident = trouver(id);
-        if ("FERME".equals(incident.getStatut())) {
+
+        if (incident.getStatut() == Statut.FERME) {
             throw new IllegalStateException("Un incident fermé ne peut plus changer de statut");
         }
+
         incident.setStatut(nouveauStatut);
         return repository.save(incident);
     }
@@ -96,7 +94,7 @@ public class IncidentService {
     public Incident assignerTechnicien(Long id, String technicien) {
         Incident incident = trouver(id);
 
-        if (incident.getStatut().equals("RESOLU") || incident.getStatut().equals("FERME")) {
+        if (incident.getStatut() == Statut.RESOLU || incident.getStatut() == Statut.FERME) {
             throw new IllegalStateException("Impossible d'assigner un technicien à un incident résolu ou fermé");
         }
 
@@ -131,9 +129,9 @@ public class IncidentService {
     }
 
 
-    private String determinerStatutApresAssignation(String statut) {
-        if (statut.equals("OUVERT")) {
-            return "ASSIGNE";
+    private Statut determinerStatutApresAssignation(Statut statut) {
+        if (statut == Statut.OUVERT) {
+            return Statut.ASSIGNE;
         }
         return statut;
     }
@@ -141,17 +139,13 @@ public class IncidentService {
     /**
      * Calcule le délai cible de résolution (en heures) selon la priorité, plafonné.
      */
-    public int calculerDelaiCibleHeures(String priorite, int heuresEcoulees) {
+    public int calculerDelaiCibleHeures(Priorite priorite, int heuresEcoulees) {
         int delai = 0;
 
         if (heuresEcoulees > 0) {
-            if (priorite.equals("HAUTE")) {
-                delai = plafonner(heuresEcoulees * FACTEUR_HAUTE, PLAFOND_HAUTE);
-            } else if (priorite.equals("MOYENNE")) {
-                delai = plafonner(heuresEcoulees, PLAFOND_MOYENNE);
-            } else {
-                delai = plafonner(heuresEcoulees / DIVISEUR_BASSE, PLAFOND_BASSE);
-            }
+            delai = plafonner(
+                    heuresEcoulees * priorite.getFacteur() / priorite.getDiviseur(),
+                    priorite.getPlafond());
         }
 
         return delai;
