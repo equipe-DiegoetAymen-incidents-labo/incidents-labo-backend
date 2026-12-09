@@ -4,7 +4,7 @@ import ca.cegep.incidents.model.Poste;
 import ca.cegep.incidents.service.PosteService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
-
+import ca.cegep.incidents.model.EtatPoste;
 import java.util.List;
 import java.util.Map;
 
@@ -36,8 +36,15 @@ public class PosteController {
     @ResponseStatus(HttpStatus.CREATED)
     public Poste creer(@RequestBody Map<String, Object> corps) {
         String numero = (String) corps.get("numero");
-        String etat = (String) corps.getOrDefault("etat", "FONCTIONNEL");
+        
+        String etatTexte = (String) corps.getOrDefault("etat", "FONCTIONNEL");
 
+        if (etatTexte == null || etatTexte.isBlank()) {
+            throw new IllegalArgumentException("L'état est obligatoire");
+        }
+
+        EtatPoste etat = EtatPoste.valueOf(etatTexte);
+        
         if (corps.get("localId") == null) {
             throw new IllegalArgumentException("Le champ localId est obligatoire");
         }
@@ -48,7 +55,13 @@ public class PosteController {
 
     @PatchMapping("/{id}/etat")
     public Poste changerEtat(@PathVariable Long id, @RequestBody Map<String, String> corps) {
-        return service.changerEtat(id, corps.get("etat"));
+        String etat = corps.get("etat");
+
+        if (etat == null || etat.isBlank()) {
+            throw new IllegalArgumentException("L'état est obligatoire");
+        }
+
+        return service.changerEtat(id, EtatPoste.valueOf(etat));
     }
 
     @DeleteMapping("/{id}")

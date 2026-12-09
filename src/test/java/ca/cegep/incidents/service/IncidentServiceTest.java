@@ -13,7 +13,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDateTime;
 import java.util.Optional;
-
+import ca.cegep.incidents.model.Priorite;
+import ca.cegep.incidents.model.Statut;
+import ca.cegep.incidents.model.EtatPoste;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -45,7 +47,7 @@ class IncidentServiceTest {
         // Arrange : 10 h écoulées x 2 = 20 h, au-dessus du plafond de 4 h
 
         // Act
-        int delai = service.calculerDelaiCibleHeures("HAUTE", 10);
+        int delai = service.calculerDelaiCibleHeures(Priorite.HAUTE, 10);
 
         // Assert
         assertEquals(4, delai);
@@ -54,11 +56,11 @@ class IncidentServiceTest {
     @Test
     void changerStatut_incidentDejaFerme_lanceIllegalStateException() {
         // Arrange
-        Incident incident = incidentAvecStatut("FERME");
+        Incident incident = incidentAvecStatut(Statut.FERME);
         when(repository.findById(1L)).thenReturn(Optional.of(incident));
 
         // Act + Assert
-        assertThrows(IllegalStateException.class, () -> service.changerStatut(1L, "EN_COURS"));
+        assertThrows(IllegalStateException.class, () -> service.changerStatut(1L, Statut.EN_COURS));
         verify(repository, never()).save(any());
     }
 
@@ -66,14 +68,14 @@ class IncidentServiceTest {
     void creer_incidentValide_estSauvegardeParLeRepository() {
         // Arrange : le poste 1 existe, et le mock retourne l'incident reçu
         when(posteRepository.findById(1L))
-            .thenReturn(Optional.of(new Poste(1L, "Poste 1", "FONCTIONNEL", 1L)));  
+            .thenReturn(Optional.of(new Poste(1L, "Poste 1", EtatPoste.FONCTIONNEL, 1L)));  
         when(repository.save(any(Incident.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         // Act
-        Incident resultat = service.creer("Ecran noir", "HAUTE", 1L, null);
+        Incident resultat = service.creer("Ecran noir", Priorite.HAUTE, 1L, null);
 
         // Assert
-        assertEquals("OUVERT", resultat.getStatut());
+        assertEquals(Statut.OUVERT, resultat.getStatut());
         verify(repository).save(any(Incident.class));
     }
 
@@ -84,19 +86,19 @@ class IncidentServiceTest {
 
         // Act + Assert
         assertThrows(RessourceIntrouvableException.class,
-                () -> service.creer("Ecran noir", "HAUTE", 999L, null));
+                () -> service.creer("Ecran noir", Priorite.HAUTE, 999L, null));
         verify(repository, never()).save(any());
     }
 
     @Test
     void shouldLancerRessourceIntrouvableWhenPosteInexistantALaModification() {
         // Arrange
-        when(repository.findById(1L)).thenReturn(Optional.of(incidentAvecStatut("OUVERT")));
+        when(repository.findById(1L)).thenReturn(Optional.of(incidentAvecStatut(Statut.OUVERT)));
         when(posteRepository.findById(999L)).thenReturn(Optional.empty());
 
         // Act + Assert
         assertThrows(RessourceIntrouvableException.class,
-                () -> service.modifier(1L, "Ecran noir", "HAUTE", 999L, null));
+                () -> service.modifier(1L, "Ecran noir", Priorite.HAUTE, 999L, null));
         verify(repository, never()).save(any());
     }
 
@@ -105,7 +107,7 @@ class IncidentServiceTest {
     @Test
     void shouldRetourner2WhenPrioriteHauteEtUneHeureEcoulee() {
         // Act
-        int delai = service.calculerDelaiCibleHeures("HAUTE", 1);
+        int delai = service.calculerDelaiCibleHeures(Priorite.HAUTE, 1);
 
         // Assert
         assertEquals(2, delai);
@@ -114,7 +116,7 @@ class IncidentServiceTest {
     @Test
     void shouldRetourner10WhenPrioriteMoyenneEtDixHeuresEcoulees() {
         // Act
-        int delai = service.calculerDelaiCibleHeures("MOYENNE", 10);
+        int delai = service.calculerDelaiCibleHeures(Priorite.MOYENNE, 10);
 
         // Assert
         assertEquals(10, delai);
@@ -123,7 +125,7 @@ class IncidentServiceTest {
     @Test
     void shouldRetourner24WhenPrioriteMoyenneDepasseLePlafond() {
         // Act
-        int delai = service.calculerDelaiCibleHeures("MOYENNE", 30);
+        int delai = service.calculerDelaiCibleHeures(Priorite.MOYENNE, 30);
 
         // Assert
         assertEquals(24, delai);
@@ -132,7 +134,7 @@ class IncidentServiceTest {
     @Test
     void shouldRetourner5WhenPrioriteBasseEtDixHeuresEcoulees() {
         // Act
-        int delai = service.calculerDelaiCibleHeures("BASSE", 10);
+        int delai = service.calculerDelaiCibleHeures(Priorite.BASSE, 10);
 
         // Assert
         assertEquals(5, delai);
@@ -141,7 +143,7 @@ class IncidentServiceTest {
     @Test
     void shouldRetourner72WhenPrioriteBasseDepasseLePlafond() {
         // Act
-        int delai = service.calculerDelaiCibleHeures("BASSE", 200);
+        int delai = service.calculerDelaiCibleHeures(Priorite.BASSE, 200);
 
         // Assert
         assertEquals(72, delai);
@@ -150,7 +152,7 @@ class IncidentServiceTest {
     @Test
     void shouldRetourner0WhenAucuneHeureEcoulee() {
         // Act
-        int delai = service.calculerDelaiCibleHeures("HAUTE", 0);
+        int delai = service.calculerDelaiCibleHeures(Priorite.HAUTE, 0);
 
         // Assert
         assertEquals(0, delai);
@@ -161,7 +163,7 @@ class IncidentServiceTest {
     @Test
     void shouldPasserAAssigneWhenIncidentOuvert() {
         // Arrange
-        Incident incident = incidentAvecStatut("OUVERT");
+        Incident incident = incidentAvecStatut(Statut.OUVERT);
         when(repository.findById(1L)).thenReturn(Optional.of(incident));
         when(repository.save(any(Incident.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -169,13 +171,13 @@ class IncidentServiceTest {
         Incident resultat = service.assignerTechnicien(1L, "marie");
 
         // Assert
-        assertEquals("ASSIGNE", resultat.getStatut());
+        assertEquals(Statut.ASSIGNE, resultat.getStatut());
     }
 
     @Test
     void shouldGarderEnCoursWhenIncidentDejaEnCours() {
         // Arrange
-        Incident incident = incidentAvecStatut("EN_COURS");
+        Incident incident = incidentAvecStatut(Statut.EN_COURS);
         when(repository.findById(1L)).thenReturn(Optional.of(incident));
         when(repository.save(any(Incident.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -183,13 +185,13 @@ class IncidentServiceTest {
         Incident resultat = service.assignerTechnicien(1L, "marie");
 
         // Assert
-        assertEquals("EN_COURS", resultat.getStatut());
+        assertEquals(Statut.EN_COURS, resultat.getStatut());
     }    
     
     @Test
     void shouldLancerIllegalStateExceptionWhenAssignationSurIncidentResolu() {
         // Arrange
-        Incident incident = incidentAvecStatut("RESOLU");
+        Incident incident = incidentAvecStatut(Statut.RESOLU);
         when(repository.findById(1L)).thenReturn(Optional.of(incident));
 
         // Act + Assert
@@ -200,7 +202,7 @@ class IncidentServiceTest {
     @Test
     void shouldLancerIllegalStateExceptionWhenAssignationSurIncidentFerme() {
         // Arrange
-        Incident incident = incidentAvecStatut("FERME");
+        Incident incident = incidentAvecStatut(Statut.FERME);
         when(repository.findById(1L)).thenReturn(Optional.of(incident));
 
         // Act + Assert
@@ -212,7 +214,7 @@ class IncidentServiceTest {
     @Test
     void shouldMettreLeNomEnFormeWhenTechnicienAssigne() {
         // Arrange : espaces autour et casse mélangée
-        Incident incident = incidentAvecStatut("OUVERT");
+        Incident incident = incidentAvecStatut(Statut.OUVERT);
         when(repository.findById(1L)).thenReturn(Optional.of(incident));
         when(repository.save(any(Incident.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -226,7 +228,7 @@ class IncidentServiceTest {
     @Test
     void shouldLancerIllegalArgumentExceptionWhenNomTechnicienVide() {
         // Arrange
-        Incident incident = incidentAvecStatut("OUVERT");
+        Incident incident = incidentAvecStatut(Statut.OUVERT);
         when(repository.findById(1L)).thenReturn(Optional.of(incident));
 
         // Act + Assert
@@ -245,7 +247,7 @@ class IncidentServiceTest {
 
     // ---------- Outil de test ----------
 
-    private Incident incidentAvecStatut(String statut) {
-        return new Incident(1L, "Panne", "MOYENNE", statut, 1L, LocalDateTime.now(), null);
+    private Incident incidentAvecStatut(Statut statut) {
+        return new Incident(1L, "Panne", Priorite.MOYENNE, statut, 1L, LocalDateTime.now(), null);
     }
 }

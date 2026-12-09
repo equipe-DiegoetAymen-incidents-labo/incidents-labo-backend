@@ -43,4 +43,17 @@ class PosteControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.erreur").isString());
     }
+
+    @Test
+    void changerEtat_etatInvalide_retourne400() throws Exception {
+        mockMvc.perform(patch("/api/postes/1/etat")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {
+                            "etat": "ZZZ"
+                        }
+                        """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.erreur").isString());
+    }
 }

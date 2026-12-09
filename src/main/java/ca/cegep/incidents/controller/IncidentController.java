@@ -4,7 +4,8 @@ import ca.cegep.incidents.model.Incident;
 import ca.cegep.incidents.service.IncidentService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
-
+import ca.cegep.incidents.model.Priorite;
+import ca.cegep.incidents.model.Statut;
 import java.util.List;
 import java.util.Map;
 
@@ -33,7 +34,8 @@ public class IncidentController {
     @ResponseStatus(HttpStatus.CREATED)
     public Incident creer(@RequestBody Map<String, Object> corps) {
         String description = (String) corps.get("description");
-        String priorite = (String) corps.get("priorite");
+        String prioriteTexte = (String) corps.get("priorite");
+        Priorite priorite = prioriteTexte == null ? null : Priorite.valueOf(prioriteTexte);
 
         if (corps.get("posteId") == null) {
             throw new IllegalArgumentException("Le champ posteId est obligatoire");
@@ -47,7 +49,8 @@ public class IncidentController {
     @PutMapping("/{id}")
     public Incident modifier(@PathVariable Long id, @RequestBody Map<String, Object> corps) {
         String description = (String) corps.get("description");
-        String priorite = (String) corps.get("priorite");
+        String prioriteTexte = (String) corps.get("priorite");
+        Priorite priorite = prioriteTexte == null ? null : Priorite.valueOf(prioriteTexte);
 
         if (corps.get("posteId") == null) {
             throw new IllegalArgumentException("Le champ posteId est obligatoire");
@@ -60,7 +63,13 @@ public class IncidentController {
 
     @PatchMapping("/{id}/statut")
     public Incident changerStatut(@PathVariable Long id, @RequestBody Map<String, String> corps) {
-        return service.changerStatut(id, corps.get("statut"));
+        String statut = corps.get("statut");
+
+        if (statut == null || statut.isBlank()) {
+            throw new IllegalArgumentException("Le statut est obligatoire");
+        }
+
+        return service.changerStatut(id, Statut.valueOf(statut));
     }
 
     @PatchMapping("/{id}/assigner")

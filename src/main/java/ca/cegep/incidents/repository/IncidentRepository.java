@@ -9,6 +9,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import ca.cegep.incidents.model.Priorite;
+import ca.cegep.incidents.model.Statut;
 
 /**
  * Accès aux données : les incidents sont gardés en mémoire (perdus à l'arrêt de l'application).
@@ -24,9 +26,9 @@ public class IncidentRepository {
     private long prochainId = 1;
 
     public IncidentRepository() {
-        save(new Incident(null, "L'écran ne s'allume plus", "HAUTE", "OUVERT", 3L,
+        save(new Incident(null, "L'écran ne s'allume plus", Priorite.HAUTE, Statut.OUVERT, 3L,
                 LocalDateTime.now().minusDays(2), null));
-        save(new Incident(null, "La souris fonctionne de façon intermittente", "BASSE", "OUVERT", 1L,
+        save(new Incident(null, "La souris fonctionne de façon intermittente", Priorite.BASSE, Statut.OUVERT, 1L,
                 LocalDateTime.now().minusHours(5), null));
     }
 
