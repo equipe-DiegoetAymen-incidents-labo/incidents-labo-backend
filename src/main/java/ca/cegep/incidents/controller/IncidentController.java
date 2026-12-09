@@ -63,7 +63,13 @@ public class IncidentController {
 
     @PatchMapping("/{id}/statut")
     public Incident changerStatut(@PathVariable Long id, @RequestBody Map<String, String> corps) {
-        return service.changerStatut(id, Statut.valueOf(corps.get("statut")));
+        String statut = corps.get("statut");
+
+        if (statut == null || statut.isBlank()) {
+            throw new IllegalArgumentException("Le statut est obligatoire");
+        }
+
+        return service.changerStatut(id, Statut.valueOf(statut));
     }
 
     @PatchMapping("/{id}/assigner")

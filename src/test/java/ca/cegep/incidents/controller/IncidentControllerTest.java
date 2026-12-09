@@ -57,4 +57,32 @@ class IncidentControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.erreur").isString());
     }
+
+    @Test
+    void creer_prioriteInvalide_retourne400() throws Exception {
+        mockMvc.perform(post("/api/incidents")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {
+                            "description": "Ecran noir",
+                            "priorite": "ZZZ",
+                            "posteId": 1
+                        }
+                        """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.erreur").isString());
+    }
+
+    @Test
+    void changerStatut_statutInvalide_retourne400() throws Exception {
+        mockMvc.perform(patch("/api/incidents/1/statut")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {
+                            "statut": "ZZZ"
+                        }
+                        """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.erreur").isString());
+    }
 }
