@@ -22,8 +22,11 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import java.time.LocalDate;
 import java.util.List;
+
 
 /**
  * Tests de IncidentService.
@@ -335,9 +338,62 @@ class IncidentServiceTest {
         assertEquals(incident1, resultats.get(0));
     }
 
+    // ---------- Tests d'export CSV ----------
 
+    @Test
+    void shouldExporterTousLesIncidentsWhenAucunFiltre() {
+        // Arrange
+        Incident incident1 = new Incident(1L, "Ecran noir", Priorite.HAUTE,
+                Statut.OUVERT, 1L, LocalDateTime.now(), null);
 
+        Incident incident2 = new Incident(2L, "Souris", Priorite.BASSE,
+                Statut.OUVERT, 2L, LocalDateTime.now(), null);
 
+        when(repository.findAll()).thenReturn(List.of(incident1, incident2));
+
+        // Act
+        String csv = service.exporterCsv(null, null, null, null, null);
+
+        // Assert
+        assertTrue(csv.contains("id,description,priorite,statut"));
+        assertTrue(csv.contains("Ecran noir"));
+        assertTrue(csv.contains("Souris"));
+    }
+
+    @Test
+    void shouldExporterLesIncidentsWhenPrioriteDemandee() {
+        // Arrange
+        Incident incident1 = new Incident(1L, "Ecran noir", Priorite.HAUTE,
+                Statut.OUVERT, 1L, LocalDateTime.now(), null);
+
+        Incident incident2 = new Incident(2L, "Souris", Priorite.BASSE,
+                Statut.OUVERT, 2L, LocalDateTime.now(), null);
+
+        when(repository.findAll()).thenReturn(List.of(incident1, incident2));
+
+        // Act
+        String csv = service.exporterCsv(null, Priorite.HAUTE, null, null, null);
+
+        // Assert
+        assertTrue(csv.contains("Ecran noir"));
+        assertFalse(csv.contains("Souris"));
+    }
+
+    @Test
+    void shouldEchapperLesVirgulesEtGuillemetsWhenExportCsv() {
+        // Arrange
+        Incident incident = new Incident(1L, "Ecran \"Samsung\", en panne",
+                Priorite.HAUTE, Statut.OUVERT, 1L, LocalDateTime.now(), null);
+
+        when(repository.findAll()).thenReturn(List.of(incident));
+
+        // Act
+        String csv = service.exporterCsv(null, null, null, null, null);
+
+        // Assert
+        assertTrue(csv.contains("\"Ecran \"\"Samsung\"\", en panne\""));
+    }
+    
     // ---------- Outil de test ----------
 
     private Incident incidentAvecStatut(Statut statut) {

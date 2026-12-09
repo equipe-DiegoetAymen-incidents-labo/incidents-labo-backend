@@ -122,4 +122,18 @@ class IncidentControllerTest {
         verify(service).filtrer(1L, Priorite.HAUTE, Statut.OUVERT,
                 LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 8));
     }
+
+    @Test
+    void exporterCsv_avecFiltre_retourne200() throws Exception {
+        String csv = "id,description,priorite\n1,Ecran noir,HAUTE\n";
+
+        when(service.exporterCsv(null, Priorite.HAUTE, null, null, null))
+                .thenReturn(csv);
+
+        mockMvc.perform(get("/api/incidents/export")
+                .param("priorite", "HAUTE"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("text/csv;charset=UTF-8"))
+                .andExpect(content().string(csv));
+    }
 }
