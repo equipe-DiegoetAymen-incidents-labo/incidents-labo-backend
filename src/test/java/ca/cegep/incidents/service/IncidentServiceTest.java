@@ -25,7 +25,10 @@ import static org.mockito.Mockito.when;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import java.time.LocalDate;
+import ca.cegep.incidents.model.Commentaire;
+import ca.cegep.incidents.repository.CommentaireRepository;
 import java.util.List;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 
 /**
@@ -40,6 +43,9 @@ class IncidentServiceTest {
 
     @Mock
     private PosteRepository posteRepository;
+
+    @Mock
+    private CommentaireRepository commentaireRepository;
 
     // Mockito crée le service et lui injecte les mocks déclarés ci-dessus.
     @InjectMocks
@@ -250,6 +256,69 @@ class IncidentServiceTest {
         assertThrows(RessourceIntrouvableException.class, () -> service.trouver(99L));
     }
 
+    @Test
+    void shouldAjouterCommentaireWhenIncidentExiste() {
+        // Arrange
+        when(repository.findById(1L))
+                .thenReturn(Optional.of(incidentAvecStatut(Statut.OUVERT)));
+        when(commentaireRepository.save(any(Commentaire.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        // Act
+        Commentaire resultat = service.ajouterCommentaire(1L, "Marie", "Cable remplace");
+
+        // Assert
+        assertEquals(1L, resultat.getIncidentId());
+        assertEquals("Marie", resultat.getAuteur());
+        assertEquals("Cable remplace", resultat.getTexte());
+        assertNotNull(resultat.getDate());
+        verify(commentaireRepository).save(any(Commentaire.class));
+    }
+
+    @Test
+    void shouldListerCommentairesWhenIncidentExiste() {
+        // Arrange
+        when(repository.findById(1L))
+                .thenReturn(Optional.of(incidentAvecStatut(Statut.OUVERT)));
+
+        Commentaire commentaire = new Commentaire(1L, 1L, "Marie",
+                "Cable remplace", LocalDateTime.now());
+
+        when(commentaireRepository.findByIncidentId(1L))
+                .thenReturn(List.of(commentaire));
+
+        // Act
+        List<Commentaire> resultat = service.listerCommentaires(1L);
+
+        // Assert
+        assertEquals(1, resultat.size());
+        assertEquals("Cable remplace", resultat.get(0).getTexte());
+    }
+
+    @Test
+    void shouldLancerIllegalArgumentExceptionWhenTexteVide() {
+        // Arrange
+        when(repository.findById(1L))
+                .thenReturn(Optional.of(incidentAvecStatut(Statut.OUVERT)));
+
+        // Act + Assert
+        assertThrows(IllegalArgumentException.class,
+                () -> service.ajouterCommentaire(1L, "Marie", "   "));
+
+        verify(commentaireRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldLancerRessourceIntrouvableWhenCommentaireSurIncidentInexistant() {
+        // Arrange
+        when(repository.findById(99L)).thenReturn(Optional.empty());
+
+        // Act + Assert
+        assertThrows(RessourceIntrouvableException.class,
+                () -> service.ajouterCommentaire(99L, "Marie", "Cable remplace"));
+
+        verify(commentaireRepository, never()).save(any());
+      }
     // ---------- Tests de filtrage des incidents ----------
 
     @Test
