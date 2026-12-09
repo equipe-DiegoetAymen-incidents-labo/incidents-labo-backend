@@ -73,6 +73,33 @@ public class IncidentService {
         return resultats;
     }
 
+    public String exporterCsv(Long localId, Priorite priorite, Statut statut, LocalDate du, LocalDate au) {
+        List<Incident> incidents = filtrer(localId, priorite, statut, du, au);
+
+        StringBuilder csv = new StringBuilder();
+        csv.append("id,description,priorite,statut,posteId,dateSignalement,technicienAssigne\n");
+
+        for (Incident incident : incidents) {
+            csv.append(incident.getId()).append(",");
+            csv.append(echapperCsv(incident.getDescription())).append(",");
+            csv.append(incident.getPriorite()).append(",");
+            csv.append(incident.getStatut()).append(",");
+            csv.append(incident.getPosteId()).append(",");
+            csv.append(incident.getDateSignalement()).append(",");
+            csv.append(echapperCsv(incident.getTechnicienAssigne())).append("\n");
+        }
+
+        return csv.toString();
+    }
+
+    private String echapperCsv(String valeur) {
+        if (valeur == null) {
+            return "";
+        }
+
+        return "\"" + valeur.replace("\"", "\"\"") + "\"";
+    }
+
     public Incident trouver(Long id) {
         return repository.findById(id).orElseThrow(() -> new RessourceIntrouvableException("Incident", id));
     }

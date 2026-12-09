@@ -34,6 +34,17 @@ public class IncidentController {
         return service.filtrer(localId, priorite, statut, du, au);
     }
 
+    @GetMapping(value = "/export", produces = "text/csv;charset=UTF-8")
+    public String exporterCsv(
+            @RequestParam(required = false) Long localId,
+            @RequestParam(required = false) Priorite priorite,
+            @RequestParam(required = false) Statut statut,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate du,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate au) {
+
+        return service.exporterCsv(localId, priorite, statut, du, au);
+    }
+
     @GetMapping("/{id}")
     public Incident trouver(@PathVariable Long id) {
         return service.trouver(id);
