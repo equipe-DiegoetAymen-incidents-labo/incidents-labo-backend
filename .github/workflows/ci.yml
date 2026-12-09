@@ -72,6 +72,14 @@ jobs:
           tags: |
             ghcr.io/${{ env.OWNER_LC }}/incidents-labo-backend:latest
             ghcr.io/${{ env.OWNER_LC }}/incidents-labo-backend:${{ github.sha }}
+            ${{ steps.version.outputs.tag }}
+      
+      - name: Calculer le tag de version
+        id: version
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            echo "tag=ghcr.io/${OWNER_LC}/incidents-labo-backend:${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+          fi
 
   trivy-scan:
     runs-on: ubuntu-latest
