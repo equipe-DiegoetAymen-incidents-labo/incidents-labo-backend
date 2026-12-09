@@ -29,7 +29,13 @@ jobs:
         if: always()
         with:
           name: rapport-jacoco
-          path: target/site/jacoco
+          path: target/site/jacoco      
+          
+      - name: Analyser avec SonarQube Cloud
+        if: github.ref == 'refs/heads/develop'
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: ./mvnw -B org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
 
   trivy-scan:
     runs-on: ubuntu-latest
@@ -38,6 +44,8 @@ jobs:
     steps:
       - name: Récupérer le code
         uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
 
       - name: Scanner les dépendances avec Trivy
         uses: aquasecurity/trivy-action@v0.36.0
