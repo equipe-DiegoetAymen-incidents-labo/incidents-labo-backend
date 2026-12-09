@@ -13,6 +13,15 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import ca.cegep.incidents.model.Incident;
+import ca.cegep.incidents.model.Priorite;
+import ca.cegep.incidents.model.Statut;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+
+import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verify;
 
 @ExtendWith(MockitoExtension.class)
 class IncidentControllerTest {
@@ -84,5 +93,33 @@ class IncidentControllerTest {
                         """))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.erreur").isString());
+    }
+
+    @Test
+    void lister_sansFiltre_retourneTousLesIncidents() throws Exception {
+        Incident incident = new Incident(1L, "Ecran noir", Priorite.HAUTE,
+                Statut.OUVERT, 1L, LocalDateTime.now(), null);
+
+        when(service.filtrer(null, null, null, null, null))
+                .thenReturn(List.of(incident));
+
+        mockMvc.perform(get("/api/incidents"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(1));
+    }
+
+    @Test
+    void lister_avecFiltres_retourne200() throws Exception {
+        mockMvc.perform(get("/api/incidents")
+                .param("localId", "1")
+                .param("priorite", "HAUTE")
+                .param("statut", "OUVERT")
+                .param("du", "2026-12-01")
+                .param("au", "2026-12-08"))
+                .andExpect(status().isOk());
+
+        verify(service).filtrer(1L, Priorite.HAUTE, Statut.OUVERT,
+                LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 8));
     }
 }

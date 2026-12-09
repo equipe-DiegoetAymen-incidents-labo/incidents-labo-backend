@@ -9,6 +9,8 @@ import ca.cegep.incidents.model.Statut;
 import java.util.List;
 import java.util.Map;
 import ca.cegep.incidents.model.Commentaire;
+import java.time.LocalDate;
+import org.springframework.format.annotation.DateTimeFormat;
 
 /** CONTRÔLEUR REST : signalement et suivi des incidents. */
 @RestController
@@ -22,8 +24,14 @@ public class IncidentController {
     }
 
     @GetMapping
-    public List<Incident> lister() {
-        return service.lister();
+    public List<Incident> lister(
+            @RequestParam(required = false) Long localId,
+            @RequestParam(required = false) Priorite priorite,
+            @RequestParam(required = false) Statut statut,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate du,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate au) {
+
+        return service.filtrer(localId, priorite, statut, du, au);
     }
 
     @GetMapping("/{id}")

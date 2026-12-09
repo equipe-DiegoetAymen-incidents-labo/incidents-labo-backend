@@ -11,6 +11,9 @@ import ca.cegep.incidents.model.Priorite;
 import ca.cegep.incidents.model.Statut;
 import ca.cegep.incidents.model.Commentaire;
 import ca.cegep.incidents.repository.CommentaireRepository;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import ca.cegep.incidents.model.Poste;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -31,6 +34,43 @@ public class IncidentService {
     }
     public List<Incident> lister() {
         return repository.findAll();
+    }
+
+    public List<Incident> filtrer(Long localId, Priorite priorite, Statut statut, LocalDate du, LocalDate au) {
+        List<Incident> resultats = new ArrayList<>();
+
+        for (Incident incident : repository.findAll()) {
+
+            if (priorite != null && incident.getPriorite() != priorite) {
+                continue;
+            }
+
+            if (statut != null && incident.getStatut() != statut) {
+                continue;
+            }
+
+            if (localId != null) {
+                Poste poste = posteRepository.findById(incident.getPosteId()).orElse(null);
+
+                if (poste == null || !localId.equals(poste.getLocalId())) {
+                    continue;
+                }
+            }
+
+            LocalDate date = incident.getDateSignalement().toLocalDate();
+
+            if (du != null && date.isBefore(du)) {
+                continue;
+            }
+
+            if (au != null && date.isAfter(au)) {
+                continue;
+            }
+
+            resultats.add(incident);
+        }
+
+        return resultats;
     }
 
     public Incident trouver(Long id) {

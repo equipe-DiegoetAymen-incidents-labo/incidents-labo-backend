@@ -26,6 +26,7 @@ import ca.cegep.incidents.model.Commentaire;
 import ca.cegep.incidents.repository.CommentaireRepository;
 import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import java.time.LocalDate;
 
 /**
  * Tests de IncidentService.
@@ -314,6 +315,93 @@ class IncidentServiceTest {
                 () -> service.ajouterCommentaire(99L, "Marie", "Cable remplace"));
 
         verify(commentaireRepository, never()).save(any());
+      }
+    // ---------- Tests de filtrage des incidents ----------
+
+    @Test
+    void shouldRetournerTousLesIncidentsWhenAucunFiltre() {
+        // Arrange
+        Incident incident1 = incidentAvecStatut(Statut.OUVERT);
+        Incident incident2 = incidentAvecStatut(Statut.FERME);
+
+        when(repository.findAll()).thenReturn(List.of(incident1, incident2));
+
+        // Act
+        List<Incident> resultats = service.filtrer(null, null, null, null, null);
+
+        // Assert
+        assertEquals(List.of(incident1, incident2), resultats);
+    }
+
+    @Test
+    void shouldFiltrerLesIncidentsWhenLocalDemande() {
+        // Arrange
+        Incident incident1 = new Incident(1L, "Ecran noir", Priorite.HAUTE,
+                Statut.OUVERT, 1L, LocalDateTime.now(), null);
+
+        Incident incident2 = new Incident(2L, "Souris", Priorite.BASSE,
+                Statut.OUVERT, 2L, LocalDateTime.now(), null);
+
+        when(repository.findAll()).thenReturn(List.of(incident1, incident2));
+
+        when(posteRepository.findById(1L))
+                .thenReturn(Optional.of(new Poste(1L, "Poste 1", EtatPoste.FONCTIONNEL, 1L)));
+
+        when(posteRepository.findById(2L))
+                .thenReturn(Optional.of(new Poste(2L, "Poste 2", EtatPoste.FONCTIONNEL, 2L)));
+
+        // Act
+        List<Incident> resultats = service.filtrer(1L, null, null, null, null);
+
+        // Assert
+        assertEquals(1, resultats.size());
+        assertEquals(incident1, resultats.get(0));
+    }
+
+    @Test
+    void shouldFiltrerLesIncidentsWhenPeriodeDemandee() {
+        // Arrange
+        Incident incident1 = new Incident(1L, "Ecran noir", Priorite.HAUTE,
+                Statut.OUVERT, 1L, LocalDateTime.of(2026, 12, 5, 10, 0), null);
+
+        Incident incident2 = new Incident(2L, "Souris", Priorite.BASSE,
+                Statut.OUVERT, 2L, LocalDateTime.of(2026, 12, 1, 10, 0), null);
+
+        Incident incident3 = new Incident(3L, "Clavier", Priorite.BASSE,
+                Statut.OUVERT, 3L, LocalDateTime.of(2026, 12, 9, 10, 0), null);
+
+        when(repository.findAll()).thenReturn(List.of(incident1, incident2, incident3));
+
+        // Act
+        List<Incident> resultats = service.filtrer(null, null, null,
+                LocalDate.of(2026, 12, 4), LocalDate.of(2026, 12, 8));
+
+        // Assert
+        assertEquals(1, resultats.size());
+        assertEquals(incident1, resultats.get(0));
+    }
+
+    @Test
+    void shouldFiltrerLesIncidentsWhenPlusieursFiltresDemandes() {
+        // Arrange
+        Incident incident1 = new Incident(1L, "Ecran noir", Priorite.HAUTE,
+                Statut.OUVERT, 1L, LocalDateTime.now(), null);
+
+        Incident incident2 = new Incident(2L, "Souris", Priorite.BASSE,
+                Statut.OUVERT, 2L, LocalDateTime.now(), null);
+
+        Incident incident3 = new Incident(3L, "Clavier", Priorite.HAUTE,
+                Statut.FERME, 3L, LocalDateTime.now(), null);
+
+        when(repository.findAll()).thenReturn(List.of(incident1, incident2, incident3));
+
+        // Act
+        List<Incident> resultats = service.filtrer(null, Priorite.HAUTE,
+                Statut.OUVERT, null, null);
+
+        // Assert
+        assertEquals(1, resultats.size());
+        assertEquals(incident1, resultats.get(0));
     }
 
 
