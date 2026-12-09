@@ -9,7 +9,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import ca.cegep.incidents.model.Priorite;
 import ca.cegep.incidents.model.Statut;
-
+import ca.cegep.incidents.model.Commentaire;
+import ca.cegep.incidents.repository.CommentaireRepository;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -21,10 +22,12 @@ public class IncidentService {
     
     private final IncidentRepository repository;
     private final PosteRepository posteRepository;
+    private final CommentaireRepository commentaireRepository;
 
-    public IncidentService(IncidentRepository repository, PosteRepository posteRepository) {
+    public IncidentService(IncidentRepository repository, PosteRepository posteRepository, CommentaireRepository commentaireRepository) {
         this.repository = repository;
         this.posteRepository = posteRepository;
+        this.commentaireRepository = commentaireRepository;
     }
     public List<Incident> lister() {
         return repository.findAll();
@@ -32,6 +35,23 @@ public class IncidentService {
 
     public Incident trouver(Long id) {
         return repository.findById(id).orElseThrow(() -> new RessourceIntrouvableException("Incident", id));
+    }
+
+    public Commentaire ajouterCommentaire(Long id, String auteur, String texte) {
+        trouver(id);
+
+        if (texte == null || texte.isBlank()) {
+            throw new IllegalArgumentException("Le texte du commentaire est obligatoire");
+        }
+
+        Commentaire commentaire = new Commentaire(null, id, auteur, texte, LocalDateTime.now());
+
+        return commentaireRepository.save(commentaire);
+    }
+
+    public List<Commentaire> listerCommentaires(Long id) {
+        trouver(id);
+        return commentaireRepository.findByIncidentId(id);
     }
 
     public Incident creer(String description, Priorite priorite, Long posteId, String technicienAssigne) {
