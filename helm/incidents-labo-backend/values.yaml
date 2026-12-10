@@ -1,0 +1,22 @@
+image:
+  repository: ghcr.io/equipe-diegoetaymen-incidents-labo/incidents-labo-backend
+  tag: latest
+
+# 1 seul réplica : les données sont gardées en mémoire (pas de base de données)
+replicaCount: 1
+
+service:
+  type: LoadBalancer
+  port: 8080
+
+ingress:
+  enabled: false
+  className: nginx
+  host: incidents-labo.example.com
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    memory: 512Mi
