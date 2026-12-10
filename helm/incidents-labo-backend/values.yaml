@@ -6,13 +6,19 @@ image:
 replicaCount: 1
 
 service:
-  type: LoadBalancer
+  type: ClusterIP
   port: 8080
 
 ingress:
-  enabled: false
+  enabled: true
   className: nginx
-  host: incidents-labo.example.com
+  # Vide : la règle répond à toutes les adresses (accès par l'IP du contrôleur)
+  host: ""
+  paths:
+    - /api
+    - /swagger-ui
+    - /swagger-ui.html
+    - /v3/api-docs
 
 resources:
   requests:
