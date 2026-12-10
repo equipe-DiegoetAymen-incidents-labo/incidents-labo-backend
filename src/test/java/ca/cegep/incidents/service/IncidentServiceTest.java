@@ -29,6 +29,9 @@ import ca.cegep.incidents.model.Commentaire;
 import ca.cegep.incidents.repository.CommentaireRepository;
 import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import ca.cegep.incidents.model.ChangementStatut;
+import ca.cegep.incidents.repository.ChangementStatutRepository;
+import org.mockito.ArgumentCaptor;
 
 
 /**
@@ -50,6 +53,9 @@ class IncidentServiceTest {
     // Mockito crée le service et lui injecte les mocks déclarés ci-dessus.
     @InjectMocks
     private IncidentService service;
+
+    @Mock
+    private ChangementStatutRepository changementStatutRepository;
 
     // ---------- Les 3 squelettes de l'énoncé ----------
 
@@ -461,6 +467,93 @@ class IncidentServiceTest {
 
         // Assert
         assertTrue(csv.contains("\"Ecran \"\"Samsung\"\", en panne\""));
+    }
+    
+    @Test
+    void shouldEnregistrerChangementWhenStatutChange() {
+        // Arrange
+        Incident incident = new Incident(1L, "Écran noir", Priorite.HAUTE, Statut.OUVERT, 1L, LocalDateTime.now(), null);
+        when(repository.findById(1L)).thenReturn(Optional.of(incident));
+        when(repository.save(any(Incident.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        // Act
+        service.changerStatut(1L, Statut.EN_COURS);
+
+        // Assert
+        ArgumentCaptor<ChangementStatut> captor = ArgumentCaptor.forClass(ChangementStatut.class);
+        verify(changementStatutRepository).save(captor.capture());
+        assertEquals(1L, captor.getValue().getIncidentId());
+        assertEquals(Statut.OUVERT, captor.getValue().getAncienStatut());
+        assertEquals(Statut.EN_COURS, captor.getValue().getNouveauStatut());
+    }
+
+    @Test
+    void shouldNePasEnregistrerChangementWhenStatutIdentique() {
+        // Arrange
+        Incident incident = new Incident(1L, "Écran noir", Priorite.HAUTE, Statut.OUVERT, 1L, LocalDateTime.now(), null);
+        when(repository.findById(1L)).thenReturn(Optional.of(incident));
+        when(repository.save(any(Incident.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        // Act
+        service.changerStatut(1L, Statut.OUVERT);
+
+        // Assert
+        verify(changementStatutRepository, never()).save(any(ChangementStatut.class));
+    }
+
+    @Test
+    void shouldNePasEnregistrerChangementWhenIncidentFerme() {
+        // Arrange
+        Incident incident = new Incident(1L, "Écran noir", Priorite.HAUTE, Statut.FERME, 1L, LocalDateTime.now(), null);
+        when(repository.findById(1L)).thenReturn(Optional.of(incident));
+
+        // Act
+        assertThrows(IllegalStateException.class, () -> service.changerStatut(1L, Statut.EN_COURS));
+
+        // Assert
+        verify(changementStatutRepository, never()).save(any(ChangementStatut.class));
+    }
+
+    @Test
+    void shouldEnregistrerChangementWhenAssignationPasseOuvertAAssigne() {
+        // Arrange
+        Incident incident = new Incident(1L, "Écran noir", Priorite.HAUTE, Statut.OUVERT, 1L, LocalDateTime.now(), null);
+        when(repository.findById(1L)).thenReturn(Optional.of(incident));
+        when(repository.save(any(Incident.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        // Act
+        service.assignerTechnicien(1L, "Jean Tremblay");
+
+        // Assert
+        ArgumentCaptor<ChangementStatut> captor = ArgumentCaptor.forClass(ChangementStatut.class);
+        verify(changementStatutRepository).save(captor.capture());
+        assertEquals(Statut.OUVERT, captor.getValue().getAncienStatut());
+        assertEquals(Statut.ASSIGNE, captor.getValue().getNouveauStatut());
+    }
+
+    @Test
+    void shouldRetournerHistoriqueWhenIncidentExiste() {
+        // Arrange
+        Incident incident = new Incident(1L, "Écran noir", Priorite.HAUTE, Statut.OUVERT, 1L, LocalDateTime.now(), null);
+        List<ChangementStatut> historique = List.of(
+                new ChangementStatut(1L, 1L, Statut.OUVERT, Statut.ASSIGNE, LocalDateTime.now()));
+        when(repository.findById(1L)).thenReturn(Optional.of(incident));
+        when(changementStatutRepository.findByIncidentId(1L)).thenReturn(historique);
+
+        // Act
+        List<ChangementStatut> resultat = service.listerHistorique(1L);
+
+        // Assert
+        assertEquals(1, resultat.size());
+    }
+
+    @Test
+    void shouldLancerExceptionWhenHistoriqueIncidentInexistant() {
+        // Arrange
+        when(repository.findById(99L)).thenReturn(Optional.empty());
+
+        // Act + Assert
+        assertThrows(RessourceIntrouvableException.class, () -> service.listerHistorique(99L));
     }
     
     // ---------- Outil de test ----------

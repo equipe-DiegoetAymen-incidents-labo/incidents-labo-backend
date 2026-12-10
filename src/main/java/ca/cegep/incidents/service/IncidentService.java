@@ -16,6 +16,8 @@ import java.util.ArrayList;
 import ca.cegep.incidents.model.Poste;
 import java.time.LocalDateTime;
 import java.util.List;
+import ca.cegep.incidents.model.ChangementStatut;
+import ca.cegep.incidents.repository.ChangementStatutRepository;
 
 /** Logique métier des incidents. */
 @Service
@@ -26,11 +28,14 @@ public class IncidentService {
     private final IncidentRepository repository;
     private final PosteRepository posteRepository;
     private final CommentaireRepository commentaireRepository;
+    private final ChangementStatutRepository changementStatutRepository;
 
-    public IncidentService(IncidentRepository repository, PosteRepository posteRepository, CommentaireRepository commentaireRepository) {
+
+    public IncidentService(IncidentRepository repository, PosteRepository posteRepository, CommentaireRepository commentaireRepository, ChangementStatutRepository changementStatutRepository) {
         this.repository = repository;
         this.posteRepository = posteRepository;
         this.commentaireRepository = commentaireRepository;
+        this.changementStatutRepository = changementStatutRepository;
     }
     public List<Incident> lister() {
         return repository.findAll();
@@ -171,6 +176,7 @@ public class IncidentService {
             throw new IllegalStateException("Un incident fermé ne peut plus changer de statut");
         }
 
+        enregistrerChangementStatut(incident, nouveauStatut);
         incident.setStatut(nouveauStatut);
         return repository.save(incident);
     }
@@ -191,7 +197,10 @@ public class IncidentService {
 
         incident.setTechnicienAssigne(formaterNom(technicien));
 
-        incident.setStatut(determinerStatutApresAssignation(incident.getStatut()));
+        Statut nouveauStatut = determinerStatutApresAssignation(incident.getStatut());
+        enregistrerChangementStatut(incident, nouveauStatut);
+        incident.setStatut(nouveauStatut);
+        enregistrerChangementStatut(incident, nouveauStatut);
 
         logger.info("Technicien {} assigné à l'incident #{}",
                 incident.getTechnicienAssigne(), incident.getId());
@@ -243,5 +252,18 @@ public class IncidentService {
             return plafond;
         }
         return valeur;
+    }
+
+    public List<ChangementStatut> listerHistorique(Long id) {
+        trouver(id); // lance l'exception « introuvable » si l'incident n'existe pas
+        return changementStatutRepository.findByIncidentId(id);
+    }
+
+    private void enregistrerChangementStatut(Incident incident, Statut nouveauStatut) {
+        if (incident.getStatut() == nouveauStatut) {
+            return;
+        }
+        changementStatutRepository.save(new ChangementStatut(null, incident.getId(),
+            incident.getStatut(), nouveauStatut, LocalDateTime.now()));
     }
 }
