@@ -9,9 +9,15 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import ca.cegep.incidents.model.Priorite;
 import ca.cegep.incidents.model.Statut;
-
+import ca.cegep.incidents.model.Commentaire;
+import ca.cegep.incidents.repository.CommentaireRepository;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import ca.cegep.incidents.model.Poste;
 import java.time.LocalDateTime;
 import java.util.List;
+import ca.cegep.incidents.model.ChangementStatut;
+import ca.cegep.incidents.repository.ChangementStatutRepository;
 
 /** Logique métier des incidents. */
 @Service
@@ -21,17 +27,103 @@ public class IncidentService {
     
     private final IncidentRepository repository;
     private final PosteRepository posteRepository;
+    private final CommentaireRepository commentaireRepository;
+    private final ChangementStatutRepository changementStatutRepository;
 
-    public IncidentService(IncidentRepository repository, PosteRepository posteRepository) {
+
+    public IncidentService(IncidentRepository repository, PosteRepository posteRepository, CommentaireRepository commentaireRepository, ChangementStatutRepository changementStatutRepository) {
         this.repository = repository;
         this.posteRepository = posteRepository;
+        this.commentaireRepository = commentaireRepository;
+        this.changementStatutRepository = changementStatutRepository;
     }
     public List<Incident> lister() {
         return repository.findAll();
     }
 
+    public List<Incident> filtrer(Long localId, Priorite priorite, Statut statut, LocalDate du, LocalDate au) {
+        List<Incident> resultats = new ArrayList<>();
+
+        for (Incident incident : repository.findAll()) {
+
+            if (priorite != null && incident.getPriorite() != priorite) {
+                continue;
+            }
+
+            if (statut != null && incident.getStatut() != statut) {
+                continue;
+            }
+
+            if (localId != null) {
+                Poste poste = posteRepository.findById(incident.getPosteId()).orElse(null);
+
+                if (poste == null || !localId.equals(poste.getLocalId())) {
+                    continue;
+                }
+            }
+
+            LocalDate date = incident.getDateSignalement().toLocalDate();
+
+            if (du != null && date.isBefore(du)) {
+                continue;
+            }
+
+            if (au != null && date.isAfter(au)) {
+                continue;
+            }
+
+            resultats.add(incident);
+        }
+
+        return resultats;
+    }
+
+    public String exporterCsv(Long localId, Priorite priorite, Statut statut, LocalDate du, LocalDate au) {
+        List<Incident> incidents = filtrer(localId, priorite, statut, du, au);
+
+        StringBuilder csv = new StringBuilder();
+        csv.append("id,description,priorite,statut,posteId,dateSignalement,technicienAssigne\n");
+
+        for (Incident incident : incidents) {
+            csv.append(incident.getId()).append(",");
+            csv.append(echapperCsv(incident.getDescription())).append(",");
+            csv.append(incident.getPriorite()).append(",");
+            csv.append(incident.getStatut()).append(",");
+            csv.append(incident.getPosteId()).append(",");
+            csv.append(incident.getDateSignalement()).append(",");
+            csv.append(echapperCsv(incident.getTechnicienAssigne())).append("\n");
+        }
+
+        return csv.toString();
+    }
+
+    private String echapperCsv(String valeur) {
+        if (valeur == null) {
+            return "";
+        }
+
+        return "\"" + valeur.replace("\"", "\"\"") + "\"";
+    }
+
     public Incident trouver(Long id) {
         return repository.findById(id).orElseThrow(() -> new RessourceIntrouvableException("Incident", id));
+    }
+
+    public Commentaire ajouterCommentaire(Long id, String auteur, String texte) {
+        trouver(id);
+
+        if (texte == null || texte.isBlank()) {
+            throw new IllegalArgumentException("Le texte du commentaire est obligatoire");
+        }
+
+        Commentaire commentaire = new Commentaire(null, id, auteur, texte, LocalDateTime.now());
+
+        return commentaireRepository.save(commentaire);
+    }
+
+    public List<Commentaire> listerCommentaires(Long id) {
+        trouver(id);
+        return commentaireRepository.findByIncidentId(id);
     }
 
     public Incident creer(String description, Priorite priorite, Long posteId, String technicienAssigne) {
@@ -84,6 +176,7 @@ public class IncidentService {
             throw new IllegalStateException("Un incident fermé ne peut plus changer de statut");
         }
 
+        enregistrerChangementStatut(incident, nouveauStatut);
         incident.setStatut(nouveauStatut);
         return repository.save(incident);
     }
@@ -104,7 +197,10 @@ public class IncidentService {
 
         incident.setTechnicienAssigne(formaterNom(technicien));
 
-        incident.setStatut(determinerStatutApresAssignation(incident.getStatut()));
+        Statut nouveauStatut = determinerStatutApresAssignation(incident.getStatut());
+        enregistrerChangementStatut(incident, nouveauStatut);
+        incident.setStatut(nouveauStatut);
+        enregistrerChangementStatut(incident, nouveauStatut);
 
         logger.info("Technicien {} assigné à l'incident #{}",
                 incident.getTechnicienAssigne(), incident.getId());
@@ -156,5 +252,18 @@ public class IncidentService {
             return plafond;
         }
         return valeur;
+    }
+
+    public List<ChangementStatut> listerHistorique(Long id) {
+        trouver(id); // lance l'exception « introuvable » si l'incident n'existe pas
+        return changementStatutRepository.findByIncidentId(id);
+    }
+
+    private void enregistrerChangementStatut(Incident incident, Statut nouveauStatut) {
+        if (incident.getStatut() == nouveauStatut) {
+            return;
+        }
+        changementStatutRepository.save(new ChangementStatut(null, incident.getId(),
+            incident.getStatut(), nouveauStatut, LocalDateTime.now()));
     }
 }

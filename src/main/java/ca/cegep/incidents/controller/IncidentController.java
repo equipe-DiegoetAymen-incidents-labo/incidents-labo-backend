@@ -8,6 +8,10 @@ import ca.cegep.incidents.model.Priorite;
 import ca.cegep.incidents.model.Statut;
 import java.util.List;
 import java.util.Map;
+import ca.cegep.incidents.model.Commentaire;
+import java.time.LocalDate;
+import org.springframework.format.annotation.DateTimeFormat;
+import ca.cegep.incidents.model.ChangementStatut;
 
 /** CONTRÔLEUR REST : signalement et suivi des incidents. */
 @RestController
@@ -21,13 +25,41 @@ public class IncidentController {
     }
 
     @GetMapping
-    public List<Incident> lister() {
-        return service.lister();
+    public List<Incident> lister(
+            @RequestParam(required = false) Long localId,
+            @RequestParam(required = false) Priorite priorite,
+            @RequestParam(required = false) Statut statut,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate du,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate au) {
+
+        return service.filtrer(localId, priorite, statut, du, au);
+    }
+
+    @GetMapping(value = "/export", produces = "text/csv;charset=UTF-8")
+    public String exporterCsv(
+            @RequestParam(required = false) Long localId,
+            @RequestParam(required = false) Priorite priorite,
+            @RequestParam(required = false) Statut statut,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate du,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate au) {
+
+        return service.exporterCsv(localId, priorite, statut, du, au);
     }
 
     @GetMapping("/{id}")
     public Incident trouver(@PathVariable Long id) {
         return service.trouver(id);
+    }
+
+    @PostMapping("/{id}/commentaires")
+    @ResponseStatus(HttpStatus.CREATED)
+    public Commentaire ajouterCommentaire(@PathVariable Long id, @RequestBody Map<String, String> corps) {
+        return service.ajouterCommentaire(id, corps.get("auteur"), corps.get("texte"));
+    }
+
+    @GetMapping("/{id}/commentaires")
+    public List<Commentaire> listerCommentaires(@PathVariable Long id) {
+        return service.listerCommentaires(id);
     }
 
     @PostMapping
@@ -87,5 +119,10 @@ public class IncidentController {
     public Map<String, Integer> delaiCible(@PathVariable Long id, @RequestParam int heuresEcoulees) {
         Incident incident = service.trouver(id);
         return Map.of("delaiCibleHeures", service.calculerDelaiCibleHeures(incident.getPriorite(), heuresEcoulees));
+    }
+
+    @GetMapping("/{id}/historique")
+    public List<ChangementStatut> listerHistorique(@PathVariable Long id) {
+        return service.listerHistorique(id);
     }
 }

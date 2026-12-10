@@ -1,0 +1,28 @@
+image:
+  repository: ghcr.io/equipe-diegoetaymen-incidents-labo/incidents-labo-backend
+  tag: latest
+
+# 1 seul réplica : les données sont gardées en mémoire (pas de base de données)
+replicaCount: 1
+
+service:
+  type: ClusterIP
+  port: 8080
+
+ingress:
+  enabled: true
+  className: nginx
+  # Vide : la règle répond à toutes les adresses (accès par l'IP du contrôleur)
+  host: ""
+  paths:
+    - /api
+    - /swagger-ui
+    - /swagger-ui.html
+    - /v3/api-docs
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    memory: 512Mi
