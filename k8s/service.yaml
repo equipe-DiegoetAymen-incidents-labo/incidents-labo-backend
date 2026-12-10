@@ -4,7 +4,7 @@ metadata:
   name: incidents-labo-backend-service
   namespace: incidents-labo
 spec:
-  type: LoadBalancer
+  type: ClusterIP
   selector:
     app: incidents-labo-backend
   ports:
