@@ -184,6 +184,7 @@ public class IncidentService {
     /**
      * Assigne un technicien à un incident et met à jour son statut.
      */
+    
     public Incident assignerTechnicien(Long id, String technicien) {
         Incident incident = trouver(id);
 
@@ -200,7 +201,6 @@ public class IncidentService {
         Statut nouveauStatut = determinerStatutApresAssignation(incident.getStatut());
         enregistrerChangementStatut(incident, nouveauStatut);
         incident.setStatut(nouveauStatut);
-        enregistrerChangementStatut(incident, nouveauStatut);
 
         logger.info("Technicien {} assigné à l'incident #{}",
                 incident.getTechnicienAssigne(), incident.getId());
