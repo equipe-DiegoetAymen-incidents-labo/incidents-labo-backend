@@ -11,6 +11,7 @@ import java.util.Map;
 import ca.cegep.incidents.model.Commentaire;
 import java.time.LocalDate;
 import org.springframework.format.annotation.DateTimeFormat;
+import ca.cegep.incidents.model.ChangementStatut;
 
 /** CONTRÔLEUR REST : signalement et suivi des incidents. */
 @RestController
@@ -118,5 +119,10 @@ public class IncidentController {
     public Map<String, Integer> delaiCible(@PathVariable Long id, @RequestParam int heuresEcoulees) {
         Incident incident = service.trouver(id);
         return Map.of("delaiCibleHeures", service.calculerDelaiCibleHeures(incident.getPriorite(), heuresEcoulees));
+    }
+
+    @GetMapping("/{id}/historique")
+    public List<ChangementStatut> listerHistorique(@PathVariable Long id) {
+        return service.listerHistorique(id);
     }
 }
