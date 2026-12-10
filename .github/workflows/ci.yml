@@ -63,6 +63,13 @@ jobs:
 
       - name: Mettre le propriétaire en minuscules
         run: echo "OWNER_LC=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_ENV"
+        
+      - name: Calculer le tag de version
+        id: version
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            echo "tag=ghcr.io/${OWNER_LC}/incidents-labo-backend:${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Construire et publier l'image
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
@@ -74,13 +81,7 @@ jobs:
             ghcr.io/${{ env.OWNER_LC }}/incidents-labo-backend:${{ github.sha }}
             ${{ steps.version.outputs.tag }}
       
-      - name: Calculer le tag de version
-        id: version
-        run: |
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
-            echo "tag=ghcr.io/${OWNER_LC}/incidents-labo-backend:${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
-          fi
-
+      
   trivy-scan:
     runs-on: ubuntu-latest
     permissions:
